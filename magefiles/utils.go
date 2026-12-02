@@ -28,7 +28,7 @@ import (
 	"github.com/magefile/mage/sh"
 )
 
-const quayPrefixesToDeleteRegexp = "rhtap[-_]demo|happy[-_]path|multi[-_]platform|ex[-_]registry|gitlab|build[-_]e2e|build[-_]templates|byoc|user1|spi|release[-_]|integration|stat[-_]rep|nbe|stack|rs[-_]demos|push[-_]pyxis|group|resolution|konflux|jvm[-_]build|e2e[-_]hac|user[-_]ns1|user[-_]ns2|tenant[-_]dev|default[-_]managed[-_]tenant|default[-_]tenant|konflux[-_]ci[-_]upstream|test[-_]comp[-_]pac[-_]forgejo|appstudio_registry_exporter_|image_controller_e2e_|forgejo_rep_|dr_test_"
+const quayPrefixesToDeleteRegexp = "rhtap[-_]demo|happy[-_]path|multi[-_]platform|ex[-_]registry|gitlab|build[-_]e2e|build[-_]templates|byoc|user1|spi|release[-_]|integration|stat[-_]rep|nbe|stack|rs[-_]demos|push[-_]pyxis|group|resolution|konflux|jvm[-_]build|e2e[-_]hac|user[-_]ns1|user[-_]ns2|tenant[-_]dev|default[-_]managed[-_]tenant|default[-_]tenant|konflux[-_]ci[-_]upstream|test[-_]comp[-_]pac[-_]forgejo|appstudio_registry_exporter_|image[_-]controller[_-]e2e|forgejo_rep_|dr_test_"
 
 var deletionStagger = 100 * time.Millisecond
 
