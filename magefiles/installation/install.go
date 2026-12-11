@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"path/filepath"
 	"fmt"
 	"os"
 	"regexp"
@@ -179,7 +180,29 @@ func (i *InstallAppStudio) setInstallationEnvironments() {
 	os.Setenv(constants.ENABLE_SCHEDULING_ON_MASTER_NODES_ENV, i.EnableSchedulingOnMasterNodes)
 }
 
+func (i *InstallAppStudio) configureGitAuth() error {
+	token := os.Getenv("GITHUB_TOKEN")
+	if token == "" {
+		return nil
+	}
+	credsPath := filepath.Join(os.TempDir(), "git-credentials")
+	creds := fmt.Sprintf("https://x-access-token:%s@github.com\n", token)
+	if err := os.WriteFile(credsPath, []byte(creds), 0600); err != nil {
+		return fmt.Errorf("failed to write git credentials: %w", err)
+	}
+	if err := utils.ExecuteCommandInASpecificDirectory("git",
+		[]string{"config", "--global", "credential.helper",
+			fmt.Sprintf("store --file %s", credsPath)},
+		"."); err != nil {
+		return fmt.Errorf("failed to configure git credential helper: %w", err)
+	}
+	return nil
+}
+
 func (i *InstallAppStudio) cloneInfraDeployments() error {
+	if err := i.configureGitAuth(); err != nil {
+		return fmt.Errorf("failed to configure git authentication: %+v", err)
+	}
 	dirInfo, err := os.Stat(i.InfraDeploymentsCloneDir)
 
 	if !os.IsNotExist(err) && dirInfo.IsDir() {
@@ -245,23 +268,15 @@ func (i *InstallAppStudio) cloneInfraDeploymentsRepo(ref plumbing.ReferenceName)
 }
 
 func (i *InstallAppStudio) setupInfraDeploymentsRemotes(repo *git.Repository) error {
-    token := os.Getenv("GITHUB_TOKEN")
-    makeURL := func(org string) string {
-        if token != "" {
-            return fmt.Sprintf("https://x-access-token:%s@github.com/%s/infra-deployments.git", token, org)
-        }
-        return fmt.Sprintf("https://github.com/%s/infra-deployments.git", org)
-    }
-
-    if i.InfraDeploymentsOrganizationName != "redhat-appstudio" {
-        if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "upstream", URLs: []string{makeURL("redhat-appstudio")}}); err != nil {
-            return err
-        }
-    }
-    if _, err := repo.CreateRemote(&config.RemoteConfig{Name: i.LocalForkName, URLs: []string{makeURL(i.LocalGithubForkOrganization)}}); err != nil {
-        return err
-    }
-    return nil
+	if i.InfraDeploymentsOrganizationName != "redhat-appstudio" {
+		if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "upstream", URLs: []string{"https://github.com/redhat-appstudio/infra-deployments.git"}}); err != nil {
+		return err
+	}
+}
+	if _, err := repo.CreateRemote(&config.RemoteConfig{Name: i.LocalForkName, URLs: []string{fmt.Sprintf("https://github.com/%s/infra-deployments.git", i.LocalGithubForkOrganization)}}); err != nil {
+	return err
+	}
+	return nil
 }
 
 func (i *InstallAppStudio) cloneInfraDeploymentsBySHA() error {
