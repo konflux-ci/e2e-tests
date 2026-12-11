@@ -15,6 +15,7 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
+	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	configv1client "github.com/openshift/client-go/config/clientset/versioned"
 
 	appclientset "github.com/argoproj/argo-cd/v2/pkg/client/clientset/versioned"
@@ -219,6 +220,12 @@ func (i *InstallAppStudio) cloneInfraDeploymentsRepo(ref plumbing.ReferenceName)
 		Progress:   os.Stdout,
 		RemoteName: remoteName,
 	}
+	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
+	    opts.Auth = &githttp.BasicAuth{
+		Username: "x-access-token",
+		Password: token,
+    	    }
+	}
 	if ref != "" {
 		opts.ReferenceName = ref
 	}
@@ -238,15 +245,23 @@ func (i *InstallAppStudio) cloneInfraDeploymentsRepo(ref plumbing.ReferenceName)
 }
 
 func (i *InstallAppStudio) setupInfraDeploymentsRemotes(repo *git.Repository) error {
-	if i.InfraDeploymentsOrganizationName != "redhat-appstudio" {
-		if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "upstream", URLs: []string{"https://github.com/redhat-appstudio/infra-deployments.git"}}); err != nil {
-			return err
-		}
-	}
-	if _, err := repo.CreateRemote(&config.RemoteConfig{Name: i.LocalForkName, URLs: []string{fmt.Sprintf("https://github.com/%s/infra-deployments.git", i.LocalGithubForkOrganization)}}); err != nil {
-		return err
-	}
-	return nil
+    token := os.Getenv("GITHUB_TOKEN")
+    makeURL := func(org string) string {
+        if token != "" {
+            return fmt.Sprintf("https://x-access-token:%s@github.com/%s/infra-deployments.git", token, org)
+        }
+        return fmt.Sprintf("https://github.com/%s/infra-deployments.git", org)
+    }
+
+    if i.InfraDeploymentsOrganizationName != "redhat-appstudio" {
+        if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "upstream", URLs: []string{makeURL("redhat-appstudio")}}); err != nil {
+            return err
+        }
+    }
+    if _, err := repo.CreateRemote(&config.RemoteConfig{Name: i.LocalForkName, URLs: []string{makeURL(i.LocalGithubForkOrganization)}}); err != nil {
+        return err
+    }
+    return nil
 }
 
 func (i *InstallAppStudio) cloneInfraDeploymentsBySHA() error {
