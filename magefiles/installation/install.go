@@ -270,11 +270,11 @@ func (i *InstallAppStudio) cloneInfraDeploymentsRepo(ref plumbing.ReferenceName)
 func (i *InstallAppStudio) setupInfraDeploymentsRemotes(repo *git.Repository) error {
 	if i.InfraDeploymentsOrganizationName != "redhat-appstudio" {
 		if _, err := repo.CreateRemote(&config.RemoteConfig{Name: "upstream", URLs: []string{"https://github.com/redhat-appstudio/infra-deployments.git"}}); err != nil {
-		return err
+			return err
+		}
 	}
-}
 	if _, err := repo.CreateRemote(&config.RemoteConfig{Name: i.LocalForkName, URLs: []string{fmt.Sprintf("https://github.com/%s/infra-deployments.git", i.LocalGithubForkOrganization)}}); err != nil {
-	return err
+		return err
 	}
 	return nil
 }
